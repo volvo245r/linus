@@ -133,3 +133,4 @@ input, select {
 .score-list li small, .miss-list li small { color: var(--muted); }
 .score-list:empty::after, .miss-list:empty::after { content: "Inget här än."; color: var(--muted); padding: 8px 0; }
 [hidden] { display: none !important; }
+.grid .all-btn { grid-column: 1 / -1; font-size: 1rem; font-weight: 500; padding: 10px 0; }

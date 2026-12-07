@@ -8,12 +8,12 @@ Enkel webbapp för att öva multiplikationstabellerna. Ren HTML, CSS och JavaScr
 
 ## Funktioner
 
-- Välj tabell 1–12 eller "Blandat".
+- Välj en eller flera tabeller (1–12). Väljer du flera slumpas frågorna mellan dem.
 - **Öva**: oändligt många frågor, frågor du haft svårt för kommer oftare.
-- **Gör prov**: 12 frågor (×1 till ×12 i slumpad ordning), med eller utan timer (30 s, 1 min, 2 min).
+- **Gör prov**: 12 frågor, med eller utan timer (30 s, 1 min, 2 min). En tabell ger ×1 till ×12 i slumpad ordning; flera tabeller ger 12 olika frågor slumpade ur dem.
 - **Öva svåra frågor**: 10 frågor bland de du oftast svarat fel på eller hoppat över.
 - Svara genom att skriva (egen sifferknappsats) eller välja bland fyra alternativ.
-- Topplista per tabell, och lista över de svåraste frågorna.
+- Topplista per tabellval (t.ex. "Tabell 3 och 8"), och lista över de svåraste frågorna.
 - Allt sparas lokalt i webbläsaren (localStorage).
 
 ## Poäng (prov)

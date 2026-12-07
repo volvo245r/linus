@@ -24,16 +24,24 @@ const load = (k, fallback) => {
 };
 const save = (k, v) => localStorage.setItem(k, JSON.stringify(v));
 
-let settings = Object.assign({ table: 7, answerMode: "input", timer: "0" }, load(KEY_SETTINGS, {}));
+let settings = Object.assign({ tables: [7], answerMode: "input", timer: "0" }, load(KEY_SETTINGS, {}));
+if (!Array.isArray(settings.tables) || !settings.tables.length) settings.tables = [7];
 let stats = load(KEY_STATS, {});      // { "7x8": { seen, wrong, skipped } }
-let scores = load(KEY_SCORES, []);    // [{ name, score, table, answerMode, timer, correct, total, date }]
+let scores = load(KEY_SCORES, []);    // [{ name, score, tables: "3,7", answerMode, timer, correct, total, date }]
 
 // ---- Hjälpare ----
 const $ = (s) => document.querySelector(s);
 const $$ = (s) => [...document.querySelectorAll(s)];
 const shuffle = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const rand = (n) => Math.random() * n | 0;
-const tableName = (t) => (+t === 0 ? "Blandat" : `${t}:ans tabell`);
+const ALL = Array.from({ length: TABLES }, (_, i) => i + 1);
+const tablesKey = (ts) => [...ts].map(Number).sort((a, b) => a - b).join(",");
+function tableName(key) {
+  const ts = String(key).split(",");
+  if (ts.length === 1) return `${ts[0]}:ans tabell`;
+  if (ts.length === TABLES) return "Alla tabeller";
+  return `Tabell ${ts.slice(0, -1).join(", ")} och ${ts[ts.length - 1]}`;
+}
 const factKey = (q) => `${q.a}x${q.b}`;
 
 function show(name) {
@@ -64,15 +72,17 @@ function record(q, result) {
 // ---- Frågor ----
 function makeQ(a, b) { return { a, b, answer: a * b }; }
 
-function testQuestions(table) {
-  if (+table === 0) return Array.from({ length: FACTORS }, () => makeQ(1 + rand(TABLES), 1 + rand(FACTORS)));
-  return shuffle(Array.from({ length: FACTORS }, (_, i) => makeQ(+table, i + 1)));
+// Prov: alltid 12 frågor. En tabell = ×1–×12 i slumpad ordning.
+// Flera tabeller = 12 olika frågor slumpade ur alla valda tabeller.
+function testQuestions(tables) {
+  const pool = [];
+  for (const a of tables) for (let b = 1; b <= FACTORS; b++) pool.push(makeQ(a, b));
+  return shuffle(pool).slice(0, FACTORS);
 }
 
 // Övning: slumpa, men ge svåra frågor större chans att komma.
-function practiceQuestion(table, prev) {
+function practiceQuestion(tables, prev) {
   const pool = [];
-  const tables = +table === 0 ? Array.from({ length: TABLES }, (_, i) => i + 1) : [+table];
   for (const a of tables) for (let b = 1; b <= FACTORS; b++) {
     const q = makeQ(a, b);
     if (prev && factKey(prev) === factKey(q)) continue;
@@ -116,7 +126,7 @@ let busy = false;
 
 function start(mode) {
   let queue = [];
-  if (mode === "test") queue = testQuestions(settings.table);
+  if (mode === "test") queue = testQuestions(settings.tables);
   if (mode === "hard") {
     queue = hardQuestions();
     if (!queue.length) { $("#hard-hint").textContent = "Inga svåra frågor än – öva eller gör ett prov först!"; return; }
@@ -125,9 +135,9 @@ function start(mode) {
     mode, queue, index: 0, score: 0, correct: 0, wrong: 0, skipped: 0,
     misses: [], current: null, typed: "",
     timeLeft: mode === "test" ? +settings.timer : 0,
-    table: settings.table, answerMode: settings.answerMode, timer: mode === "test" ? settings.timer : "0",
+    tables: [...settings.tables], key: tablesKey(settings.tables), answerMode: settings.answerMode, timer: mode === "test" ? settings.timer : "0",
   };
-  $("#quiz-label").textContent = mode === "test" ? `Prov – ${tableName(game.table)}` : mode === "hard" ? "Öva svåra" : `Öva – ${tableName(game.table)}`;
+  $("#quiz-label").textContent = mode === "test" ? `Prov – ${tableName(game.key)}` : mode === "hard" ? "Öva svåra" : `Öva – ${tableName(game.key)}`;
   $("#answer-input").hidden = game.answerMode !== "input";
   $("#answer-choice").hidden = game.answerMode !== "choice";
   $("#btn-skip").textContent = mode === "test" ? `Hoppa över (${POINTS_SKIP} p)` : "Hoppa över";
@@ -157,7 +167,7 @@ function next() {
   busy = false;
   const g = game;
   if (g.mode === "practice") {
-    g.current = practiceQuestion(g.table, g.current);
+    g.current = practiceQuestion(g.tables, g.current);
   } else {
     if (g.index >= g.queue.length) return finish(false);
     g.current = g.queue[g.index];
@@ -255,7 +265,7 @@ function finish(timeUp) {
   form.hidden = true;
   if (g.mode === "test" && g.score > 0 && qualifies(g)) {
     form.hidden = false;
-    const best = topFor(g.table)[0];
+    const best = topFor(g.key)[0];
     $("#new-high").textContent = !best || g.score > best.score ? "Nytt rekord! 🏆" : "Du kom in på topplistan!";
     $("#player-name").value = load(KEY_NAME, "");
     $("#btn-save-score").disabled = false;
@@ -273,22 +283,23 @@ function finish(timeUp) {
 }
 
 // ---- Topplista ----
-function topFor(table) {
-  return scores.filter((s) => table === "all" || +s.table === +table).sort((a, b) => b.score - a.score).slice(0, TOP_N);
+function topFor(key) {
+  return scores.filter((s) => key === "all" || String(s.tables) === String(key)).sort((a, b) => b.score - a.score).slice(0, TOP_N);
 }
 function qualifies(g) {
-  const top = topFor(g.table);
+  const top = topFor(g.key);
   return top.length < TOP_N || g.score > top[top.length - 1].score;
 }
 function saveScore() {
   const g = game;
   const name = $("#player-name").value.trim() || "Anonym";
   save(KEY_NAME, name);
-  scores.push({ name, score: g.score, table: +g.table, answerMode: g.answerMode, timer: +g.timer, correct: g.correct, total: g.queue.length, date: new Date().toISOString().slice(0, 10) });
+  scores.push({ name, score: g.score, tables: g.key, answerMode: g.answerMode, timer: +g.timer, correct: g.correct, total: g.queue.length, date: new Date().toISOString().slice(0, 10) });
   save(KEY_SCORES, scores);
   $("#btn-save-score").disabled = true;
   $("#new-high").textContent = "Sparat!";
-  $("#score-filter").value = String(g.table);
+  initScoreFilter();
+  $("#score-filter").value = g.key;
   renderScores();
   show("scores");
 }
@@ -299,7 +310,7 @@ function renderScores() {
   ol.innerHTML = "";
   topFor(filter).forEach((s, i) => {
     const li = document.createElement("li");
-    const extra = [filter === "all" ? tableName(s.table) : "", s.answerMode === "choice" ? "4 alt." : "skriv", s.timer ? `${s.timer} s` : "utan tid", s.date].filter(Boolean).join(" · ");
+    const extra = [filter === "all" ? tableName(s.tables) : "", s.answerMode === "choice" ? "4 alt." : "skriv", s.timer ? `${s.timer} s` : "utan tid", s.date].filter(Boolean).join(" · ");
     li.innerHTML = `<span>${i + 1}. ${escapeHtml(s.name)} <small>${extra}</small></span><b>${s.score}</b>`;
     ol.appendChild(li);
   });
@@ -319,10 +330,14 @@ const escapeHtml = (s) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&l
 function renderStart() {
   const grid = $("#table-grid");
   grid.innerHTML = "";
-  for (let t = 1; t <= TABLES; t++) grid.appendChild(tableBtn(t, t));
-  const mix = tableBtn(0, "Blandat");
-  mix.style.gridColumn = "1 / -1";
-  grid.appendChild(mix);
+  for (let t = 1; t <= TABLES; t++) grid.appendChild(tableBtn(t));
+  const all = settings.tables.length === TABLES;
+  const b = document.createElement("button");
+  b.className = "all-btn";
+  b.textContent = all ? "Bara en tabell" : "Välj alla";
+  b.onclick = () => { setTables(all ? [settings.tables[0]] : ALL); };
+  grid.appendChild(b);
+  $("#table-summary").textContent = settings.tables.length > 1 ? `Slumpar mellan: ${tableName(tablesKey(settings.tables))}` : "Tryck på fler tabeller för att blanda.";
   $$(".seg").forEach((seg) => {
     const key = seg.dataset.setting;
     seg.querySelectorAll("button").forEach((b) => b.classList.toggle("selected", b.dataset.value === String(settings[key])));
@@ -330,19 +345,31 @@ function renderStart() {
   const n = hardFacts().length;
   $("#hard-hint").textContent = n ? `${n} frågor du haft svårt för sparade.` : "";
 }
-function tableBtn(t, label) {
+function tableBtn(t) {
   const b = document.createElement("button");
-  b.textContent = label;
-  b.classList.toggle("selected", +settings.table === t);
-  b.onclick = () => { settings.table = t; save(KEY_SETTINGS, settings); renderStart(); };
+  const on = settings.tables.includes(t);
+  b.textContent = t;
+  b.classList.toggle("selected", on);
+  b.setAttribute("aria-pressed", on);
+  b.onclick = () => {
+    if (!on) setTables([...settings.tables, t]);
+    else if (settings.tables.length > 1) setTables(settings.tables.filter((x) => x !== t));
+  };
   return b;
+}
+function setTables(ts) {
+  settings.tables = ts.map(Number).sort((a, b) => a - b);
+  save(KEY_SETTINGS, settings);
+  renderStart();
 }
 
 function initScoreFilter() {
   const sel = $("#score-filter");
-  sel.innerHTML = `<option value="all">Alla tabeller</option>` +
-    Array.from({ length: TABLES }, (_, i) => `<option value="${i + 1}">${tableName(i + 1)}</option>`).join("") +
-    `<option value="0">Blandat</option>`;
+  const keys = new Set(ALL.map(String));
+  scores.forEach((s) => keys.add(String(s.tables)));
+  const sorted = [...keys].sort((a, b) => a.split(",").length - b.split(",").length || a.localeCompare(b, "sv", { numeric: true }));
+  sel.innerHTML = `<option value="all">Alla resultat</option>` +
+    sorted.map((k) => `<option value="${k}">${escapeHtml(tableName(k))}</option>`).join("");
   sel.onchange = renderScores;
 }
 
