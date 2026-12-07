@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#2b59c3">
+<title>Multiplikationskollen</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="app">
+
+  <!-- Startsida -->
+  <section id="screen-start" class="screen active">
+    <h1>Multiplikations&shy;kollen</h1>
+
+    <h2>Välj tabeller</h2>
+    <div id="table-grid" class="grid"></div>
+    <p class="hint" id="table-summary"></p>
+
+    <h2>Svar</h2>
+    <div class="seg" data-setting="answerMode">
+      <button data-value="input">Skriv själv</button>
+      <button data-value="choice">4 alternativ</button>
+    </div>
+
+    <h2>Timer (prov)</h2>
+    <div class="seg" data-setting="timer">
+      <button data-value="0">Av</button>
+      <button data-value="30">30 s</button>
+      <button data-value="60">1 min</button>
+      <button data-value="120">2 min</button>
+    </div>
+
+    <div class="actions">
+      <button id="btn-practice" class="big secondary">Öva</button>
+      <button id="btn-test" class="big primary">Gör prov</button>
+    </div>
+    <div class="actions">
+      <button id="btn-hard" class="secondary">Öva svåra frågor</button>
+      <button id="btn-scores" class="secondary">Topplista</button>
+    </div>
+    <p class="hint" id="hard-hint"></p>
+  </section>
+
+  <!-- Frågeskärm -->
+  <section id="screen-quiz" class="screen">
+    <header class="bar">
+      <button id="btn-quit" class="link">✕ Avsluta</button>
+      <span id="quiz-progress"></span>
+      <span id="quiz-timer" class="timer"></span>
+    </header>
+    <div class="score-line"><span id="quiz-label"></span><span id="quiz-score"></span></div>
+
+    <div id="question" class="question"></div>
+    <div id="feedback" class="feedback" aria-live="polite"></div>
+
+    <div id="answer-input">
+      <div id="typed" class="typed">&nbsp;</div>
+      <div class="keypad">
+        <button data-key="1">1</button><button data-key="2">2</button><button data-key="3">3</button>
+        <button data-key="4">4</button><button data-key="5">5</button><button data-key="6">6</button>
+        <button data-key="7">7</button><button data-key="8">8</button><button data-key="9">9</button>
+        <button data-key="back" class="muted">⌫</button><button data-key="0">0</button><button data-key="ok" class="ok">OK</button>
+      </div>
+    </div>
+    <div id="answer-choice" class="choices"></div>
+
+    <button id="btn-skip" class="link skip">Hoppa över</button>
+  </section>
+
+  <!-- Resultat -->
+  <section id="screen-result" class="screen">
+    <h1 id="result-title">Klart!</h1>
+    <div class="result-score" id="result-score"></div>
+    <p id="result-detail"></p>
+    <div id="name-form" class="name-form">
+      <p id="new-high"></p>
+      <input id="player-name" maxlength="16" placeholder="Ditt namn" autocomplete="off">
+      <button id="btn-save-score" class="primary">Spara i topplistan</button>
+    </div>
+    <ul id="result-misses" class="miss-list"></ul>
+    <div class="actions">
+      <button id="btn-again" class="big primary">Igen</button>
+      <button id="btn-home" class="big secondary">Start</button>
+    </div>
+  </section>
+
+  <!-- Topplista -->
+  <section id="screen-scores" class="screen">
+    <header class="bar"><button class="link" data-go="start">← Tillbaka</button><span>Topplista</span><span></span></header>
+    <select id="score-filter"></select>
+    <ol id="score-list" class="score-list"></ol>
+    <h2>Svåraste frågorna</h2>
+    <ul id="hard-list" class="miss-list"></ul>
+    <button id="btn-reset" class="link danger">Nollställ all statistik</button>
+  </section>
+
+</main>
+<script src="app.js"></script>
+</body>
+</html>
